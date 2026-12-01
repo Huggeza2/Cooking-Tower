@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 6735198893935588499}
   - component: {fileID: 9196368422147488985}
   m_Layer: 0
-  m_Name: sprite_karta_cooking_0
+  m_Name: FryingPan
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

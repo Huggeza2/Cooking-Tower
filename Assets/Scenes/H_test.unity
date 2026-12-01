@@ -119,6 +119,51 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
+--- !u!1 &277802456
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 277802458}
+  - component: {fileID: 277802457}
+  m_Layer: 0
+  m_Name: ControllerManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &277802457
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 277802456}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b8d195edf6328f572b2df74970f5f003, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ControllerManager
+  inputThreshold: 0.6
+--- !u!4 &277802458
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 277802456}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.68486, y: 0.67751, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &373766956
 GameObject:
   m_ObjectHideFlags: 0
@@ -463,6 +508,76 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!95 &869755677 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 6735198893935588499, guid: e1d5730d8da5cc58c99c0d5ff7a26899, type: 3}
+  m_PrefabInstance: {fileID: 902610932}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &902610932
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 1166421554500861766, guid: e1d5730d8da5cc58c99c0d5ff7a26899, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -3.14
+      objectReference: {fileID: 0}
+    - target: {fileID: 1166421554500861766, guid: e1d5730d8da5cc58c99c0d5ff7a26899, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 2.95
+      objectReference: {fileID: 0}
+    - target: {fileID: 1166421554500861766, guid: e1d5730d8da5cc58c99c0d5ff7a26899, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1166421554500861766, guid: e1d5730d8da5cc58c99c0d5ff7a26899, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1166421554500861766, guid: e1d5730d8da5cc58c99c0d5ff7a26899, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1166421554500861766, guid: e1d5730d8da5cc58c99c0d5ff7a26899, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1166421554500861766, guid: e1d5730d8da5cc58c99c0d5ff7a26899, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1166421554500861766, guid: e1d5730d8da5cc58c99c0d5ff7a26899, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1166421554500861766, guid: e1d5730d8da5cc58c99c0d5ff7a26899, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1166421554500861766, guid: e1d5730d8da5cc58c99c0d5ff7a26899, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7163711835835692486, guid: e1d5730d8da5cc58c99c0d5ff7a26899, type: 3}
+      propertyPath: m_Name
+      value: sprite_karta_cooking_0
+      objectReference: {fileID: 0}
+    - target: {fileID: 9196368422147488985, guid: e1d5730d8da5cc58c99c0d5ff7a26899, type: 3}
+      propertyPath: progressPerStir
+      value: 5
+      objectReference: {fileID: 0}
+    - target: {fileID: 9196368422147488985, guid: e1d5730d8da5cc58c99c0d5ff7a26899, type: 3}
+      propertyPath: fryingPanAnimator
+      value: 
+      objectReference: {fileID: 869755677}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: e1d5730d8da5cc58c99c0d5ff7a26899, type: 3}
 --- !u!1 &1467194198
 GameObject:
   m_ObjectHideFlags: 0
@@ -673,6 +788,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: CoockingPot
       objectReference: {fileID: 0}
+    - target: {fileID: 5840282427151781371, guid: 5f3cd1b856c139a4ba4977f750c5bc20, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -745,3 +864,5 @@ SceneRoots:
   - {fileID: 1467194201}
   - {fileID: 42092956323237742}
   - {fileID: 6505948048303740248}
+  - {fileID: 902610932}
+  - {fileID: 277802458}
