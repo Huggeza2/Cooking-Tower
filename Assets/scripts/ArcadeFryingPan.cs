@@ -11,25 +11,24 @@ public class ArcadeFryingPan : MonoBehaviour
     [Header("Frying Progress")]
     public float fryingProgress = 0f;
     public float requiredFryingProgress = 100f;
-    public float progressPerRevolution = 10f;
+    public float progressPerMovement = 10f;
 
-    [Header("Frying Progress Bar")]
+    [Header("Progress Bar")]
     public Slider fryingProgressBar;
 
-    [Header("Frying Pan Joystick Settings")]
+    [Header("Joystick Settings")]
     [Range(0.1f, 1f)]
     public float inputThreshold = 0.5f;
-
-    public float sequenceTimeout = 2f;
 
     [Header("Keyboard Testing")]
     public bool allowKeyboardTesting = true;
 
-    private int sequenceStep = 0;
-    private int completedRevolutions = 0;
-    private int previousDirection = -1;
-    private float lastSequenceTime = 0f;
+    private bool forwardRegistered = false;
     private bool fryingIsComplete = false;
+
+    private const int NEUTRAL = -1;
+    private const int FORWARD = 0;
+    private const int BACKWARD = 2;
 
     void Start()
     {
@@ -43,7 +42,7 @@ public class ArcadeFryingPan : MonoBehaviour
         if (fryingPanAnimator != null)
             fryingPanAnimator.SetBool("IsFrying", false);
 
-        Debug.Log("Frying pan system ready!");
+        Debug.Log("Frying pan ready! Move forward and backward.");
     }
 
     void Update()
@@ -51,33 +50,34 @@ public class ArcadeFryingPan : MonoBehaviour
         if (fryingIsComplete)
             return;
 
-        int direction = GetFryingPanJoystickDirection();
-        bool isFrying = direction != -1;
+        int direction = GetFryingDirection();
 
         if (fryingPanAnimator != null)
-            fryingPanAnimator.SetBool("IsFrying", isFrying);
+            fryingPanAnimator.SetBool("IsFrying", direction != NEUTRAL);
 
-        if (direction != previousDirection)
+        if (direction == FORWARD)
         {
-            if (direction != -1)
-                RegisterFryingDirection(direction);
-
-            previousDirection = direction;
+            if (!forwardRegistered)
+            {
+                forwardRegistered = true;
+                Debug.Log("Forward movement registered!");
+            }
         }
-
-        if (sequenceStep > 0 &&
-            Time.time - lastSequenceTime > sequenceTimeout)
+        else if (direction == BACKWARD)
         {
-            sequenceStep = 0;
-            Debug.Log("Frying sequence timed out. Start again!");
+            if (forwardRegistered)
+            {
+                CompleteFryingMovement();
+                forwardRegistered = false;
+            }
         }
     }
 
-    int GetFryingPanJoystickDirection()
+    int GetFryingDirection()
     {
         Vector2 input = Vector2.zero;
 
-        // Read ONLY the joystick assigned to the frying pan
+        // Read ONLY the frying pan joystick.
         if (ControllerManager.Instance != null)
         {
             Gamepad fryingPanController =
@@ -85,16 +85,16 @@ public class ArcadeFryingPan : MonoBehaviour
 
             if (fryingPanController != null)
             {
-                Vector2 dpad = fryingPanController.dpad.ReadValue();
                 Vector2 stick = fryingPanController.leftStick.ReadValue();
+                Vector2 dpad = fryingPanController.dpad.ReadValue();
 
-                input = dpad.magnitude > stick.magnitude
-                    ? dpad
-                    : stick;
+                input = stick.magnitude > dpad.magnitude
+                    ? stick
+                    : dpad;
             }
         }
 
-        // Keyboard testing
+        // Keyboard testing.
         if (allowKeyboardTesting &&
             input.magnitude < inputThreshold &&
             Keyboard.current != null)
@@ -103,76 +103,33 @@ public class ArcadeFryingPan : MonoBehaviour
                 Keyboard.current.wKey.isPressed)
                 input = Vector2.up;
 
-            else if (Keyboard.current.rightArrowKey.isPressed ||
-                     Keyboard.current.dKey.isPressed)
-                input = Vector2.right;
-
             else if (Keyboard.current.downArrowKey.isPressed ||
                      Keyboard.current.sKey.isPressed)
                 input = Vector2.down;
-
-            else if (Keyboard.current.leftArrowKey.isPressed ||
-                     Keyboard.current.aKey.isPressed)
-                input = Vector2.left;
         }
 
         if (input.magnitude < inputThreshold)
-            return -1;
+            return NEUTRAL;
 
-        if (Mathf.Abs(input.x) > Mathf.Abs(input.y))
-            return input.x > 0 ? 1 : 3;
+        if (input.y > 0)
+            return FORWARD;
 
-        return input.y > 0 ? 0 : 2;
+        if (input.y < 0)
+            return BACKWARD;
+
+        return NEUTRAL;
     }
 
-    void RegisterFryingDirection(int direction)
+    void CompleteFryingMovement()
     {
-        lastSequenceTime = Time.time;
+        fryingProgress += progressPerMovement;
 
-        if (sequenceStep == 0)
-        {
-            if (direction == 0)
-            {
-                sequenceStep = 1;
-                Debug.Log("Frying started!");
-            }
-
-            return;
-        }
-
-        if (direction == sequenceStep)
-        {
-            sequenceStep++;
-
-            if (sequenceStep == 4)
-            {
-                CompleteFryingRevolution();
-                sequenceStep = 0;
-            }
-        }
-        else if (direction == 0)
-        {
-            sequenceStep = 1;
-        }
-        else
-        {
-            sequenceStep = 0;
-            Debug.Log("Frying sequence reset!");
-        }
-    }
-
-    void CompleteFryingRevolution()
-    {
-        completedRevolutions++;
-
-        fryingProgress += progressPerRevolution;
         fryingProgress = Mathf.Clamp(
             fryingProgress, 0f, requiredFryingProgress);
 
         if (fryingProgressBar != null)
             fryingProgressBar.value = fryingProgress;
 
-        Debug.Log("Frying revolutions: " + completedRevolutions);
         Debug.Log("Frying progress: " + fryingProgress + "%");
 
         if (fryingProgress >= requiredFryingProgress)
@@ -192,13 +149,11 @@ public class ArcadeFryingPan : MonoBehaviour
     public void ResetFrying()
     {
         fryingProgress = 0f;
-        completedRevolutions = 0;
-        sequenceStep = 0;
-        previousDirection = -1;
+        forwardRegistered = false;
         fryingIsComplete = false;
 
         if (fryingProgressBar != null)
-            fryingProgressBar.value = 0;
+            fryingProgressBar.value = 0f;
 
         if (fryingPanAnimator != null)
             fryingPanAnimator.SetBool("IsFrying", false);
