@@ -7,7 +7,7 @@ public class PlateLoadingController : MonoBehaviour
     [Header("Plate Sprites")]
     public SpriteRenderer plateSpriteRenderer;
 
-    [Tooltip("Add 4 sprites in order: Empty, Stage 1, Stage 2, Full Plate.")]
+    [Tooltip("4 sprites: Empty, Stage 1, Stage 2, Full Plate.")]
     public Sprite[] plateStages = new Sprite[4];
 
     [Header("Arcade Button")]
@@ -18,7 +18,11 @@ public class PlateLoadingController : MonoBehaviour
     public Key testKey = Key.E;
 
     private int currentStage = 0;
+    private int buttonPresses = 0;
     private bool previousButtonState = false;
+    private bool plateComplete = false;
+
+    private const int REQUIRED_PRESSES = 3;
 
     void Start()
     {
@@ -36,14 +40,24 @@ public class PlateLoadingController : MonoBehaviour
 
         UpdatePlateSprite();
 
-        Debug.Log("Plate ready! Press its dedicated button to add food.");
+        Debug.Log("Plate ready! It needs 3 button presses.");
     }
 
     void Update()
     {
+        if (CookingOrderManager.Instance == null ||
+            !CookingOrderManager.Instance.CanUseStation(
+                CookingOrderManager.CookingStage.Plating))
+        {
+            previousButtonState = GetPlateButtonPressed();
+            return;
+        }
+
+        if (plateComplete)
+            return;
+
         bool buttonPressed = GetPlateButtonPressed();
 
-        // Register only the initial press, not a held button.
         if (buttonPressed && !previousButtonState)
         {
             AddFoodToPlate();
@@ -73,10 +87,11 @@ public class PlateLoadingController : MonoBehaviour
             }
         }
 
-        if (allowKeyboardTesting && Keyboard.current != null)
+        if (allowKeyboardTesting &&
+            Keyboard.current != null &&
+            Keyboard.current[testKey].isPressed)
         {
-            if (Keyboard.current[testKey].isPressed)
-                pressed = true;
+            pressed = true;
         }
 
         return pressed;
@@ -84,21 +99,20 @@ public class PlateLoadingController : MonoBehaviour
 
     void AddFoodToPlate()
     {
-        if (currentStage >= 3)
-        {
-            Debug.Log("Plate is already full!");
+        if (buttonPresses >= REQUIRED_PRESSES)
             return;
-        }
 
-        currentStage++;
+        buttonPresses++;
+        currentStage = buttonPresses;
 
         UpdatePlateSprite();
 
-        Debug.Log("Plate loading stage: " + currentStage + "/3");
+        Debug.Log("Plate button presses: " +
+                  buttonPresses + "/" + REQUIRED_PRESSES);
 
-        if (currentStage == 3)
+        if (buttonPresses >= REQUIRED_PRESSES)
         {
-            Debug.Log("PLATE IS READY!");
+            FinishPlate();
         }
     }
 
@@ -113,10 +127,21 @@ public class PlateLoadingController : MonoBehaviour
         }
     }
 
+    void FinishPlate()
+    {
+        plateComplete = true;
+
+        Debug.Log("PLATE IS READY!");
+
+        CookingOrderManager.Instance.CompletePlating();
+    }
+
     public void ResetPlate()
     {
         currentStage = 0;
+        buttonPresses = 0;
         previousButtonState = false;
+        plateComplete = false;
 
         UpdatePlateSprite();
 

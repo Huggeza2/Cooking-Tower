@@ -47,13 +47,21 @@ public class ArcadeFryingPan : MonoBehaviour
 
     void Update()
     {
+        // Only allow frying during the cooking stage.
+        if (CookingOrderManager.Instance == null ||
+            !CookingOrderManager.Instance.CanUseStation(
+                CookingOrderManager.CookingStage.Cooking))
+        {
+            SetFryingAnimation(false);
+            return;
+        }
+
         if (fryingIsComplete)
             return;
 
         int direction = GetFryingDirection();
 
-        if (fryingPanAnimator != null)
-            fryingPanAnimator.SetBool("IsFrying", direction != NEUTRAL);
+        SetFryingAnimation(direction != NEUTRAL);
 
         if (direction == FORWARD)
         {
@@ -77,7 +85,7 @@ public class ArcadeFryingPan : MonoBehaviour
     {
         Vector2 input = Vector2.zero;
 
-        // Read ONLY the frying pan joystick.
+        // Read ONLY the assigned frying pan joystick.
         if (ControllerManager.Instance != null)
         {
             Gamepad fryingPanController =
@@ -136,14 +144,22 @@ public class ArcadeFryingPan : MonoBehaviour
             FinishFrying();
     }
 
+    void SetFryingAnimation(bool isFrying)
+    {
+        if (fryingPanAnimator != null)
+            fryingPanAnimator.SetBool("IsFrying", isFrying);
+    }
+
     void FinishFrying()
     {
         fryingIsComplete = true;
 
-        if (fryingPanAnimator != null)
-            fryingPanAnimator.SetBool("IsFrying", false);
+        SetFryingAnimation(false);
 
         Debug.Log("FOOD IS READY!");
+
+        // Unlock the plate stage.
+        CookingOrderManager.Instance.CompleteCooking();
     }
 
     public void ResetFrying()
@@ -155,8 +171,7 @@ public class ArcadeFryingPan : MonoBehaviour
         if (fryingProgressBar != null)
             fryingProgressBar.value = 0f;
 
-        if (fryingPanAnimator != null)
-            fryingPanAnimator.SetBool("IsFrying", false);
+        SetFryingAnimation(false);
 
         Debug.Log("Frying reset!");
     }

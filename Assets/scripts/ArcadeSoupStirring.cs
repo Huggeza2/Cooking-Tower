@@ -5,78 +5,101 @@ using UnityEngine.UI;
 
 public class ArcadeSoupStirring : MonoBehaviour
 {
-    [Header("Pot Animation")]
-    public Animator potAnimator;
+    [Header("Soup Animation")]
+    public Animator soupAnimator;
 
     [Header("Soup Progress")]
     public float soupProgress = 0f;
-    public float requiredProgress = 100f;
+    public float requiredSoupProgress = 100f;
     public float progressPerRevolution = 10f;
 
     [Header("Progress Bar")]
-    public Slider progressBar;
+    public Slider soupProgressBar;
 
     [Header("Joystick Settings")]
     [Range(0.1f, 1f)]
     public float inputThreshold = 0.5f;
 
-    public float sequenceTimeout = 2f;
-
     [Header("Keyboard Testing")]
     public bool allowKeyboardTesting = true;
 
-    private int sequenceStep = 0;
-    private int completedRevolutions = 0;
-    private int previousDirection = -1;
-    private float lastSequenceTime = 0f;
-    private bool isComplete = false;
+    private int currentDirection = 0;
+    private int expectedDirection = 0;
+
+    private bool soupIsComplete = false;
+
+    private const int UP = 0;
+    private const int RIGHT = 1;
+    private const int DOWN = 2;
+    private const int LEFT = 3;
 
     void Start()
     {
-        if (progressBar != null)
+        if (soupProgressBar != null)
         {
-            progressBar.minValue = 0;
-            progressBar.maxValue = requiredProgress;
-            progressBar.value = soupProgress;
+            soupProgressBar.minValue = 0;
+            soupProgressBar.maxValue = requiredSoupProgress;
+            soupProgressBar.value = soupProgress;
         }
 
-        if (potAnimator != null)
-            potAnimator.SetBool("IsStirring", false);
+        if (soupAnimator != null)
+            soupAnimator.SetBool("IsStirring", false);
 
-        Debug.Log("Soup stirring system ready!");
+        Debug.Log("Soup pot ready! Stir UP, RIGHT, DOWN, LEFT.");
     }
 
     void Update()
     {
-        if (isComplete)
-            return;
-
-        int direction = GetJoystickDirection();
-        bool isMoving = direction != -1;
-
-        if (potAnimator != null)
-            potAnimator.SetBool("IsStirring", isMoving);
-
-        if (direction != previousDirection)
+        // Only allow stirring during the cooking stage.
+        if (CookingOrderManager.Instance == null ||
+            !CookingOrderManager.Instance.CanUseStation(
+                CookingOrderManager.CookingStage.Cooking))
         {
-            if (direction != -1)
-                RegisterDirection(direction);
-
-            previousDirection = direction;
+            SetStirringAnimation(false);
+            return;
         }
 
-        if (sequenceStep > 0 &&
-            Time.time - lastSequenceTime > sequenceTimeout)
+        if (soupIsComplete)
+            return;
+
+        int direction = GetStirringDirection();
+
+        SetStirringAnimation(direction != -1);
+
+        // Require the joystick to return to neutral between directions.
+        if (direction == -1)
         {
-            sequenceStep = 0;
+            currentDirection = -1;
+            return;
+        }
+
+        if (direction == currentDirection)
+            return;
+
+        currentDirection = direction;
+
+        if (direction == expectedDirection)
+        {
+            expectedDirection++;
+
+            if (expectedDirection > LEFT)
+            {
+                CompleteRevolution();
+                expectedDirection = UP;
+            }
+        }
+        else
+        {
+            // Restart the sequence if the wrong direction is used.
+            expectedDirection = direction == UP ? RIGHT : UP;
         }
     }
 
-    int GetJoystickDirection()
+    int GetStirringDirection()
     {
         Vector2 input = Vector2.zero;
 
-        // Read ONLY the controller assigned to the pot
+        // Read ONLY the assigned pot joystick.
         if (ControllerManager.Instance != null)
         {
             Gamepad potController =
@@ -84,16 +107,16 @@ public class ArcadeSoupStirring : MonoBehaviour
 
             if (potController != null)
             {
-                Vector2 dpad = potController.dpad.ReadValue();
                 Vector2 stick = potController.leftStick.ReadValue();
+                Vector2 dpad = potController.dpad.ReadValue();
 
-                input = dpad.magnitude > stick.magnitude
-                    ? dpad
-                    : stick;
+                input = stick.magnitude > dpad.magnitude
+                    ? stick
+                    : dpad;
             }
         }
 
-        // Keyboard testing
+        // Keyboard testing.
         if (allowKeyboardTesting &&
             input.magnitude < inputThreshold &&
             Keyboard.current != null)
@@ -119,89 +142,57 @@ public class ArcadeSoupStirring : MonoBehaviour
             return -1;
 
         if (Mathf.Abs(input.x) > Mathf.Abs(input.y))
-            return input.x > 0 ? 1 : 3;
+            return input.x > 0 ? RIGHT : LEFT;
 
-        return input.y > 0 ? 0 : 2;
-    }
-
-    void RegisterDirection(int direction)
-    {
-        lastSequenceTime = Time.time;
-
-        if (sequenceStep == 0)
-        {
-            if (direction == 0)
-            {
-                sequenceStep = 1;
-                Debug.Log("Stirring started!");
-            }
-
-            return;
-        }
-
-        if (direction == sequenceStep)
-        {
-            sequenceStep++;
-
-            if (sequenceStep == 4)
-            {
-                CompleteRevolution();
-                sequenceStep = 0;
-            }
-        }
-        else if (direction == 0)
-        {
-            sequenceStep = 1;
-        }
-        else
-        {
-            sequenceStep = 0;
-            Debug.Log("Sequence reset!");
-        }
+        return input.y > 0 ? UP : DOWN;
     }
 
     void CompleteRevolution()
     {
-        completedRevolutions++;
-
         soupProgress += progressPerRevolution;
+
         soupProgress = Mathf.Clamp(
-            soupProgress, 0f, requiredProgress);
+            soupProgress, 0f, requiredSoupProgress);
 
-        if (progressBar != null)
-            progressBar.value = soupProgress;
+        if (soupProgressBar != null)
+            soupProgressBar.value = soupProgress;
 
-        Debug.Log("Revolutions: " + completedRevolutions);
         Debug.Log("Soup progress: " + soupProgress + "%");
 
-        if (soupProgress >= requiredProgress)
-            FinishCooking();
+        if (soupProgress >= requiredSoupProgress)
+            FinishSoup();
     }
 
-    void FinishCooking()
+    void SetStirringAnimation(bool isStirring)
     {
-        isComplete = true;
+        if (soupAnimator != null)
+            soupAnimator.SetBool("IsStirring", isStirring);
+    }
 
-        if (potAnimator != null)
-            potAnimator.SetBool("IsStirring", false);
+    void FinishSoup()
+    {
+        soupIsComplete = true;
+
+        SetStirringAnimation(false);
 
         Debug.Log("SOUP IS READY!");
+
+        // Unlock the plate stage.
+        CookingOrderManager.Instance.CompleteCooking();
     }
 
     public void ResetCooking()
     {
         soupProgress = 0f;
-        completedRevolutions = 0;
-        sequenceStep = 0;
-        previousDirection = -1;
-        isComplete = false;
+        expectedDirection = UP;
+        currentDirection = -1;
+        soupIsComplete = false;
 
-        if (progressBar != null)
-            progressBar.value = 0;
+        if (soupProgressBar != null)
+            soupProgressBar.value = 0f;
 
-        if (potAnimator != null)
-            potAnimator.SetBool("IsStirring", false);
+        SetStirringAnimation(false);
 
-        Debug.Log("Cooking reset!");
+        Debug.Log("Soup cooking reset!");
     }
 }
